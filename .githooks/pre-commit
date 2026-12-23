@@ -1,0 +1,12 @@
+#!/bin/sh
+#!/bin/sh
+
+set -e
+
+echo "🔍 Ejecutando ESLint y Prettier..."
+
+cd ciclohub
+
+npm run lint:staged
+
+echo "✅ Comprobaciones superadas."
