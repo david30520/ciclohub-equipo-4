@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps/api-gateway/src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "webpack": true,
+    "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+  },
+  "monorepo": true,
+  "root": "apps/api-gateway",
+  "projects": {
+    "alquileres": {
+      "type": "application",
+      "root": "apps/alquileres",
+      "entryFile": "main",
+      "sourceRoot": "apps/alquileres/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/alquileres/tsconfig.app.json"
+      }
+    },
+    "api-gateway": {
+      "type": "application",
+      "root": "apps/api-gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/api-gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+      }
+    },
+    "flota": {
+      "type": "application",
+      "root": "apps/flota",
+      "entryFile": "main",
+      "sourceRoot": "apps/flota/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/flota/tsconfig.app.json"
+      }
+    },
+    "transportistas": {
+      "type": "application",
+      "root": "apps/transportistas",
+      "entryFile": "main",
+      "sourceRoot": "apps/transportistas/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/transportistas/tsconfig.app.json"
+      }
+    },
+    "usuarios": {
+      "type": "application",
+      "root": "apps/usuarios",
+      "entryFile": "main",
+      "sourceRoot": "apps/usuarios/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/usuarios/tsconfig.app.json"
+      }
+    }
+  }
+}
