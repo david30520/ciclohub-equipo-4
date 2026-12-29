@@ -57,18 +57,19 @@ npm ci
 
 Durante la instalación, el script `prepare` configura Git para usar los hooks de `.githooks/`. Puedes comprobarlo con `git config --get core.hooksPath`. Si no devuelve `.githooks`, ejecuta `npm run prepare`.
 
-El monorepo contiene cuatro aplicaciones en `apps/`. El siguiente comando inicia `api-gateway`, la aplicación predeterminada, en modo desarrollo en <http://localhost:3000>.
+El monorepo contiene cinco aplicaciones en `apps/`. El siguiente comando inicia `api-gateway`, la aplicación predeterminada, en modo desarrollo en <http://localhost:3000>.
 
 ```bash
 npm run start:dev
 ```
 
-Las cuatro aplicaciones usan el puerto 3000 por defecto. Para arrancar las demás a la vez que el gateway, asigna un puerto distinto a cada una con la variable `port` en minúsculas. Ejecuta cada línea en una terminal distinta desde `ciclohub/` (ejemplos para Bash).
+Las cinco aplicaciones usan el puerto 3000 por defecto. Para arrancar las demás a la vez que el gateway, asigna un puerto distinto a cada una con la variable `port` en minúsculas. Ejecuta cada línea en una terminal distinta desde `ciclohub/` (ejemplos para Bash).
 
 ```bash
 port=3001 npm run start:dev -- usuarios
 port=3002 npm run start:dev -- flota
 port=3003 npm run start:dev -- alquileres
+port=3004 npm run start:dev -- transportistas
 ```
 
 ## 3. Flujo de trabajo con Git
@@ -188,7 +189,8 @@ El proyecto utiliza ESLint y Prettier para TypeScript. La configuración de [Pre
 Desde `ciclohub/` puedes comprobar el código sin modificar los archivos.
 
 ```bash
-npx eslint "apps/**/*.ts"
+npm run format:check
+npm run lint:check
 ```
 
 Para aplicar las correcciones automáticas de ESLint y Prettier en todas las aplicaciones, ejecuta `npm run lint`.
@@ -224,23 +226,41 @@ Este ejemplo muestra cómo añadir una consulta de bicicletas disponibles en `fl
 
 ## 6. Pruebas y validaciones
 
-Antes de solicitar la integración, comprueba los cambios desde `ciclohub/`.
+El [workflow de CI](.github/workflows/ci.yml) se ejecuta en los Pull Requests hacia `main`, en los pushes a `main` y de forma manual desde GitHub Actions. El job `checks` comprueba el formato, ESLint, los tipos y la compilación. Solo cuando pasa se inicia el job `tests`, que ejecuta Jest y, si las pruebas pasan, SonarQube.
+
+Para reproducir las comprobaciones de Node.js desde `ciclohub/`, ejecuta los siguientes comandos después de `npm ci`.
 
 ```bash
-npx eslint "apps/**/*.ts"   # Estilo y formato de TypeScript
-npm test                    # Pruebas unitarias de las cuatro aplicaciones
-npm run build               # Compilación de api-gateway
-npm run test:e2e            # Pruebas E2E de api-gateway
+npm run format:check  # Prettier sin modificar archivos
+npm run lint:check    # ESLint sin correcciones y sin admitir avisos
+npm run typecheck     # Tipos de las aplicaciones, bibliotecas y pruebas
+npm run build:all     # Compilación de todos los proyectos de NestJS
+npm run test:ci       # Pruebas unitarias y E2E con cobertura conjunta
 ```
 
-Si modificas otra aplicación, compílala y ejecuta sus pruebas de extremo a extremo (E2E) con Jest y Supertest. Este ejemplo usa `flota`. Para probar `usuarios` o `alquileres`, sustituye `flota` por el nombre correspondiente en ambos comandos.
+Jest busca pruebas unitarias (`*.spec.ts` y `*.test.ts`) y E2E (`*.e2e-spec.ts`) en `apps/` y `libs/`. El código de `libs/domain/` lo proporcionan los profesores y queda fuera de la búsqueda de pruebas, de la cobertura y de SonarQube. Prettier, ESLint y TypeScript siguen comprobándolo. Las demás bibliotecas se incluyen automáticamente.
+
+Durante el desarrollo puedes elegir qué pruebas ejecutar y filtrar por aplicación.
 
 ```bash
-npm run build -- flota
-npx jest --config apps/flota/test/jest-e2e.json
+npm test                       # Todas las pruebas unitarias
+npm run test:watch             # Unitarias al cambiar archivos
+npm run test:cov               # Unitarias con cobertura
+npm run test:e2e               # E2E de todas las aplicaciones
+npm run test:e2e -- apps/flota # Solo las E2E de flota
 ```
 
 Las nuevas funcionalidades deben incluir pruebas que permitan verificar su comportamiento y detectar posibles regresiones.
+
+**Informes de CI**
+
+En el resumen de GitHub Actions, `dorny/test-reporter` lee `reports/junit.xml` y muestra los resultados por suite y por prueba. La tabla de cobertura se genera a partir de `coverage/coverage-summary.json`. El artefacto `informes-ci` conserva los informes disponibles durante 14 días, incluso si fallan las pruebas o el análisis.
+
+Después de ejecutar `npm run test:ci` en local, abre `coverage/index.html` para consultar la cobertura por archivo. Jest también genera LCOV, Cobertura XML y el resumen JSON en `coverage/`, además de `reports/junit.xml` y `reports/jest.json`.
+
+**Quality Gate.** Tras pasar las pruebas, el runner inicia SonarQube Community Build y PostgreSQL en Docker con credenciales temporales. No hace falta configurar secretos en GitHub. Se analiza primero la base del Pull Request, el estado anterior al push o el commit padre en una ejecución manual. Después se analiza el código actual con la cobertura LCOV. Así el Quality Gate predeterminado `Sonar way` evalúa el código nuevo aunque la instancia se cree desde cero.
+
+Si el Quality Gate falla, la CI falla. Consulta `reports/quality-gate.json` y `reports/sonar-issues.json` en el artefacto para ver las condiciones y las incidencias del código nuevo. Al terminar se eliminan los contenedores y sus datos.
 
 ## 7. Revisión de Pull Requests
 
