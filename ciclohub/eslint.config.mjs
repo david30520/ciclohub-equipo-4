@@ -47,5 +47,18 @@ export default tseslint.config(
   {
     files: ['**/*.{test,spec}.{js,ts}', '**/*.e2e-spec.ts'],
     extends: [jest.configs['flat/recommended']],
+    rules: {
+      'jest/expect-expect': [
+        'warn',
+        { assertFunctionNames: ['expect', 'request.**.expect'] },
+      ],
+    },
+  },
+  {
+    files: ['jest.ci.cjs'],
+    extends: [tseslint.configs.disableTypeChecked],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
   },
 );
